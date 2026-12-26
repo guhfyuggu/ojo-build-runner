@@ -6,6 +6,10 @@ on:
       ref:
         description: commit or branch in the private build repo
         required: true
+      abis:
+        description: target platforms for flutter build apk
+        required: false
+        default: android-arm64
 
 jobs:
   build:
@@ -67,7 +71,7 @@ jobs:
           grep -n "compileSdk" android/app/build.gradle
           flutter --version
           flutter pub get
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --release --target-platform "${{ inputs.abis }}"
 
       - name: Sign v1 + v2
         run: |
