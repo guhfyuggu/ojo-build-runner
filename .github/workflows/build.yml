@@ -9,7 +9,7 @@ on:
       abis:
         description: target platforms for flutter build apk
         required: false
-        default: android-arm64
+        default: android-arm64,android-arm,android-x64,android-x86
 
 jobs:
   build:
@@ -90,6 +90,21 @@ jobs:
           mv "$APK.v1v2" "$APK"
           "$BT/apksigner" verify --verbose "$APK"
           "$BT/apksigner" verify --print-certs "$APK" | head -5
+
+      - name: ABI guard (all four architectures)
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          unzip -l "$APK" | awk '{print $4}' | grep -E '^lib/[^/]+/' | cut -d/ -f2 | sort -u > /tmp/abis.txt || true
+          echo "--- ABIs in the APK ---"
+          cat /tmp/abis.txt
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            if ! grep -qx "$abi" /tmp/abis.txt; then
+              echo "ABI guard failed: $abi is missing from the APK"
+              exit 1
+            fi
+          done
+          echo "ABI guard passed: arm64-v8a, armeabi-v7a, x86_64, x86"
 
       - name: Screenshot harness
         timeout-minutes: 12
